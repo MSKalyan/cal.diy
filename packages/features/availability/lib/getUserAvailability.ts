@@ -133,7 +133,8 @@ export type GetUserAvailabilityInitialData = {
   eventType?: EventType;
   currentSeats?: CurrentSeats;
   rescheduleUid?: string | null;
-  currentBookings?: (Pick<Booking, "id" | "uid" | "userId" | "startTime" | "endTime" | "title"> & {
+  currentBookings?: (Pick<Booking, "id" | "uid" | "userId" | "startTime" | "endTime" | "title"> &
+    Partial<Pick<Booking, "status" | "fromReschedule">> & {
     eventType: Pick<
       PrismaEventType,
       "id" | "beforeEventBuffer" | "afterEventBuffer" | "seatsPerTimeSlot"

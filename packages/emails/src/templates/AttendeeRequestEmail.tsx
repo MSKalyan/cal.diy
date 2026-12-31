@@ -12,9 +12,11 @@ export const AttendeeRequestEmail = (props: React.ComponentProps<typeof Attendee
       subtitle={
         <>
           {props.calEvent.attendees[0].language.translate(
-            props.calEvent.recurringEvent?.count
-              ? "user_needs_to_confirm_or_reject_booking_recurring"
-              : "user_needs_to_confirm_or_reject_booking",
+            props.calEvent.isRescheduleOfConfirmedBooking
+              ? "reschedule_confirmed_booking_attendee_subtitle"
+              : props.calEvent.recurringEvent?.count
+                ? "user_needs_to_confirm_or_reject_booking_recurring"
+                : "user_needs_to_confirm_or_reject_booking",
             { user: props.calEvent.organizer.name, interpolation: { escapeValue: false } }
           )}
         </>

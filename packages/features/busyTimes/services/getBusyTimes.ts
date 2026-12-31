@@ -41,7 +41,8 @@ export class BusyTimesService {
     rescheduleUid?: string | null;
     duration?: number | null;
     currentBookings?:
-      | (Pick<Booking, "id" | "uid" | "userId" | "startTime" | "endTime" | "title"> & {
+      | (Pick<Booking, "id" | "uid" | "userId" | "startTime" | "endTime" | "title"> &
+          Partial<Pick<Booking, "status" | "fromReschedule">> & {
           eventType: Pick<
             EventType,
             "id" | "beforeEventBuffer" | "afterEventBuffer" | "seatsPerTimeSlot"
@@ -170,7 +171,10 @@ export class BusyTimesService {
         delete bookingSeatCountMap[bookedAt];
       }
       // rescheduling the same booking to the same time should be possible. Why?
-      if (rest.uid === rescheduleUid) {
+      // A pending request to move the booking being rescheduled gets replaced, so it must not block the new time
+      const isRequestForRescheduledBooking =
+        !!rescheduleUid && rest.status === BookingStatus.PENDING && rest.fromReschedule === rescheduleUid;
+      if (rest.uid === rescheduleUid || isRequestForRescheduledBooking) {
         return aggregate;
       }
       aggregate.push({

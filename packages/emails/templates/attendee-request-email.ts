@@ -24,10 +24,12 @@ export default class AttendeeRequestEmail extends AttendeeScheduledEmail {
         this.calEvent.attendees[0].language.translate("booking_submitted", {
           name: this.calEvent.attendees[0].name,
         }),
-        this.calEvent.attendees[0].language.translate("user_needs_to_confirm_or_reject_booking", {
-          user: this.calEvent.organizer.name,
-          interpolation: { escapeValue: false },
-        })
+        this.calEvent.attendees[0].language.translate(
+          this.calEvent.isRescheduleOfConfirmedBooking
+            ? "reschedule_confirmed_booking_attendee_subtitle"
+            : "user_needs_to_confirm_or_reject_booking",
+          { user: this.calEvent.organizer.name, interpolation: { escapeValue: false } }
+        )
       ),
     };
   }

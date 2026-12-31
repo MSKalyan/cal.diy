@@ -33,6 +33,7 @@ type QualifiedHostsService = {
 };
 
 import { isEventTypeLoggingEnabled } from "@calcom/features/bookings/lib/isEventTypeLoggingEnabled";
+import { getBookingUidToIgnoreForAvailability } from "@calcom/features/bookings/lib/rescheduleRequest";
 import type { BookingRepository } from "@calcom/features/bookings/repositories/BookingRepository";
 import type { BusyTimesService } from "@calcom/features/busyTimes/services/getBusyTimes";
 import type { getBusyTimesService } from "@calcom/features/di/containers/BusyTimes";
@@ -726,6 +727,9 @@ export class AvailableSlotsService {
     const allUserIds = Array.from(userIdAndEmailMap.keys());
 
     const bookingRepo = this.dependencies.bookingRepo;
+    const rescheduleUidForBusyTimes = input.rescheduleUid
+      ? await getBookingUidToIgnoreForAvailability({ bookingRepository: bookingRepo, rescheduleUid: input.rescheduleUid })
+      : input.rescheduleUid;
     const [currentBookingsAllUsers, outOfOfficeDaysAllUsers] = await Promise.all([
       bookingRepo.findAllExistingBookingsForEventTypeBetween({
         startDate: startTimeDate,
@@ -762,7 +766,7 @@ export class AvailableSlotsService {
           eventTypeId: eventType.id,
           startDate: startTime.format(),
           endDate: endTime.format(),
-          rescheduleUid: input.rescheduleUid,
+          rescheduleUid: rescheduleUidForBusyTimes,
           bookingLimits,
           durationLimits,
         });
@@ -781,7 +785,7 @@ export class AvailableSlotsService {
         typeof input.duration === "number" ? input.duration : undefined,
         eventType,
         eventTimeZone,
-        input.rescheduleUid || undefined
+        rescheduleUidForBusyTimes || undefined
       );
     }
 
@@ -821,7 +825,7 @@ export class AvailableSlotsService {
       initialData: {
         eventType,
         currentSeats,
-        rescheduleUid: input.rescheduleUid,
+        rescheduleUid: rescheduleUidForBusyTimes,
         busyTimesFromLimitsBookings: busyTimesFromLimitsBookingsAllUsers,
         busyTimesFromLimits: busyTimesFromLimitsMap,
         eventTypeForLimits: eventType && (bookingLimits || durationLimits) ? eventType : null,

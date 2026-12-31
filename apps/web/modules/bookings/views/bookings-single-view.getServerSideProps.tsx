@@ -90,9 +90,11 @@ export async function getServerSideProps(context: GetServerSidePropsContext) {
 
   if (bookingInfo.fromReschedule) {
     const bookingRepo = new BookingRepository(prisma);
-    previousBooking = await bookingRepo.findReschedulerByUid({
+    const previous = await bookingRepo.findReschedulerByUid({
       uid: bookingInfo.fromReschedule,
     });
+    // While a reschedule is awaiting approval, only the request knows who asked for it
+    previousBooking = previous && { ...previous, rescheduledBy: previous.rescheduledBy ?? bookingInfo.rescheduledBy };
   }
 
   const eventTypeRaw = !bookingInfoRaw.eventTypeId

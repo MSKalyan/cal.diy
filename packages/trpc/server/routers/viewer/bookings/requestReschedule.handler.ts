@@ -84,6 +84,9 @@ export const requestRescheduleHandler = async ({ ctx, input, source }: RequestRe
     cancellationReason,
     cancelledBy: user.email,
   });
+  await bookingRepository.withdrawPendingRescheduleRequests({
+    originalBookingUids: [bookingToReschedule.uid],
+  });
 
   // delete scheduled jobs of previous booking
   const webhookPromises = [];

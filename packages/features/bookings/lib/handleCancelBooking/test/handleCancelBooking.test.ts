@@ -1357,6 +1357,84 @@ describe("Cancel Booking", () => {
     expect(result.bookingId).toBe(idOfBookingToBeCancelled);
   });
 
+  test.each([
+    { cancelSubsequentBookings: false, label: "a single booking" },
+    { cancelSubsequentBookings: true, label: "this and the following occurrences" },
+  ])(
+    "Should withdraw only the reschedule requests of what is cancelled, when cancelling $label",
+    async ({ cancelSubsequentBookings }) => {
+      const handleCancelBooking = (await import("@calcom/features/bookings/lib/handleCancelBooking")).default;
+      const prismaMock = (await import("@calcom/testing/lib/__mocks__/prisma")).default;
+      const organizer = getOrganizer({
+        name: "Organizer",
+        email: "organizer@example.com",
+        id: 101,
+        schedules: [TestData.schedules.IstWorkHours],
+      });
+      const { dateString: plus1DateString } = getDate({ dateIncrement: 1 });
+      const { dateString: plus2DateString } = getDate({ dateIncrement: 2 });
+      const booking = (id: number, uid: string, status: BookingStatus, start: string, extra = {}) => ({
+        id,
+        uid,
+        eventTypeId: 1,
+        userId: 101,
+        status,
+        attendees: [{ email: "booker@example.com" }],
+        responses: {
+          email: "booker@example.com",
+          name: "Booker",
+          location: { optionValue: "", value: BookingLocations.CalVideo },
+        },
+        startTime: `${start}:00:00.000Z`,
+        endTime: `${start}:30:00.000Z`,
+        ...(cancelSubsequentBookings && { recurringEventId: "series-with-requests" }),
+        ...extra,
+      });
+
+      await createBookingScenario(
+        getScenarioData({
+          eventTypes: [
+            {
+              id: 1,
+              slotInterval: 30,
+              length: 30,
+              ...(cancelSubsequentBookings && { recurringEvent: { freq: 2, count: 2, interval: 1 } }),
+              users: [{ id: 101 }],
+            },
+          ],
+          bookings: [
+            booking(1, "earlier-booking", BookingStatus.ACCEPTED, `${plus1DateString}T05`),
+            booking(2, "cancelled-booking", BookingStatus.ACCEPTED, `${plus2DateString}T05`),
+            booking(3, "earlier-request", BookingStatus.PENDING, `${plus1DateString}T07`, {
+              fromReschedule: "earlier-booking",
+            }),
+            booking(4, "cancelled-request", BookingStatus.PENDING, `${plus2DateString}T07`, {
+              fromReschedule: "cancelled-booking",
+            }),
+          ],
+          organizer,
+          apps: [TestData.apps["daily-video"]],
+        })
+      );
+
+      await handleCancelBooking({
+        bookingData: {
+          uid: "cancelled-booking",
+          cancelledBy: organizer.email,
+          cancellationReason: "No reason",
+          cancelSubsequentBookings,
+        },
+        userId: organizer.id,
+      });
+
+      const statusOf = async (uid: string) =>
+        (await prismaMock.booking.findUnique({ where: { uid } }))?.status;
+      expect(await statusOf("cancelled-request")).toBe(BookingStatus.CANCELLED);
+      expect(await statusOf("earlier-booking")).toBe(BookingStatus.ACCEPTED);
+      expect(await statusOf("earlier-request")).toBe(BookingStatus.PENDING);
+    }
+  );
+
   test("Should handle booking reference cleanup during cancellation", async () => {
     const handleCancelBooking = (await import("@calcom/features/bookings/lib/handleCancelBooking")).default;
 

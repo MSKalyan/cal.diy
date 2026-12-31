@@ -225,6 +225,8 @@ export interface CalendarEvent {
   delegationCredentialId?: string | null;
   customReplyToEmail?: string | null;
   rescheduledBy?: string;
+  /** A pending request to move an already confirmed booking, which stays confirmed until it is accepted */
+  isRescheduleOfConfirmedBooking?: boolean;
   organizationId?: number | null;
   hasOrganizerChanged?: boolean;
   assignmentReason?: {

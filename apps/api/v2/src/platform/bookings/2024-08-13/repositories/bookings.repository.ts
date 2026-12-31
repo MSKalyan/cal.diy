@@ -225,6 +225,7 @@ export class BookingsRepository_2024_08_13 {
       where: {
         fromReschedule,
       },
+      orderBy: { id: "desc" },
       include: {
         attendees: true,
         user: true,

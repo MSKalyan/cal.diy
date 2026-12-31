@@ -8,6 +8,9 @@ export const AttendeeDeclinedEmail = (props: React.ComponentProps<typeof Attende
     headerType="xCircle"
     subject="event_declined_subject"
     callToAction={null}
+    {...(props.calEvent.isRescheduleOfConfirmedBooking && {
+      subtitle: <>{props.attendee.language.translate("reschedule_declined_current_booking_stays")}</>,
+    })}
     {...props}
   />
 );

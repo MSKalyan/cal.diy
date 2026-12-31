@@ -27,16 +27,26 @@ export default class OrganizerRequestEmail extends OrganizerScheduledEmail {
         this.calEvent.attendees.map(({ email }) => email),
         true
       ),
-      subject: `${this.t("awaiting_approval")}: ${this.calEvent.title}`,
+      subject: `${this.t(
+        this.calEvent.isRescheduleOfConfirmedBooking ? "reschedule_request" : "awaiting_approval"
+      )}: ${this.calEvent.title}`,
       html: await this.getHtmlRequestEmail(template, this.calEvent, this.calEvent.organizer),
-      text: this.getTextBody("event_awaiting_approval"),
+      text: this.getTextBody(
+        this.calEvent.isRescheduleOfConfirmedBooking
+          ? "reschedule_confirmed_booking_awaiting_approval"
+          : "event_awaiting_approval"
+      ),
     };
   }
 
   protected getTextBody(title = "event_awaiting_approval"): string {
     return super.getTextBody(
       title,
-      `${this.calEvent.organizer.language.translate("someone_requested_an_event")}`,
+      `${this.calEvent.organizer.language.translate(
+        this.calEvent.isRescheduleOfConfirmedBooking
+          ? "reschedule_confirmed_booking_subtitle"
+          : "someone_requested_an_event"
+      )}`,
       "",
       `${this.calEvent.organizer.language.translate("confirm_or_reject_request")}
 ${process.env.NEXT_PUBLIC_WEBAPP_URL} + ${

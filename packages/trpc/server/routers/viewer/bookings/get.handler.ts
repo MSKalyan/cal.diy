@@ -766,7 +766,8 @@ export async function getBookings({
           },
         });
         if (rescheduledBooking) {
-          rescheduler = rescheduledBooking.rescheduledBy;
+          // While a reschedule is awaiting approval, only the request knows who asked for it
+          rescheduler = rescheduledBooking.rescheduledBy ?? booking.rescheduledBy;
         }
       }
 

@@ -16,7 +16,8 @@ export default class AttendeeDeclinedEmail extends AttendeeScheduledEmail {
       })}`,
       html: await this.getHtml(this.calEvent, this.attendee),
       text: this.getTextBody(
-        this.calEvent.recurringEvent?.count ? "event_request_declined_recurring" : "event_request_declined"
+        this.calEvent.recurringEvent?.count ? "event_request_declined_recurring" : "event_request_declined",
+        this.calEvent.isRescheduleOfConfirmedBooking ? "reschedule_declined_current_booking_stays" : undefined
       ),
     };
   }

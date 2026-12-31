@@ -4,6 +4,8 @@ import { NextResponse } from "next/server";
 
 import dayjs from "@calcom/dayjs";
 import { sendOrganizerRequestReminderEmail } from "@calcom/emails/email-manager";
+import { isPendingRescheduleOfConfirmedBooking } from "@calcom/features/bookings/lib/rescheduleRequest";
+import { BookingRepository } from "@calcom/features/bookings/repositories/BookingRepository";
 import { getCalEventResponses } from "@calcom/features/bookings/lib/getCalEventResponses";
 import { isPrismaObjOrUndefined } from "@calcom/lib/isPrismaObj";
 import { parseRecurringEvent } from "@calcom/lib/isRecurringEvent";
@@ -140,6 +142,11 @@ async function postHandler(request: NextRequest) {
         recurringEvent: parseRecurringEvent(booking.eventType?.recurringEvent),
         destinationCalendar: selectedDestinationCalendar ? [selectedDestinationCalendar] : [],
       };
+
+      evt.isRescheduleOfConfirmedBooking = await isPendingRescheduleOfConfirmedBooking({
+        bookingRepository: new BookingRepository(prisma),
+        bookingUid: booking.uid,
+      });
 
       await sendOrganizerRequestReminderEmail(evt, booking?.eventType?.metadata as EventTypeMetadata);
 

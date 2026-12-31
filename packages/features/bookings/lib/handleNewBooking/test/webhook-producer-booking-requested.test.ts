@@ -63,9 +63,8 @@ import process from "node:process";
 import { appStoreMetadata } from "@calcom/app-store/appStoreMetaData";
 import { BookingStatus, SchedulingType } from "@calcom/prisma/enums";
 import {
-  expectBookingInDBToBeRescheduledFromTo,
-  expectBookingRequestedEmails,
   expectBookingToBeInDatabase,
+  expectBookingRequestedEmails,
 } from "@calcom/testing/lib/bookingScenario/expects";
 import { getMockRequestDataForBooking } from "@calcom/testing/lib/bookingScenario/getMockRequestDataForBooking";
 import { setupAndTeardown } from "@calcom/testing/lib/bookingScenario/setupAndTeardown";
@@ -514,19 +513,11 @@ describe("Webhook Producer – BOOKING_REQUESTED", () => {
 
         const createdBooking = await handleNewBooking({ bookingData: mockBookingData });
 
-        await expectBookingInDBToBeRescheduledFromTo({
-          from: { uid: uidOfBookingToBeRescheduled },
-          to: {
-            description: "",
-            uid: createdBooking.uid!,
-            eventTypeId: mockBookingData.eventTypeId,
-            status: BookingStatus.PENDING,
-            location: BookingLocations.CalVideo,
-            responses: expect.objectContaining({
-              email: booker.email,
-              name: booker.name,
-            }),
-          },
+        await expectBookingToBeInDatabase({ uid: uidOfBookingToBeRescheduled, status: BookingStatus.ACCEPTED });
+        await expectBookingToBeInDatabase({
+          uid: createdBooking.uid!,
+          status: BookingStatus.PENDING,
+          fromReschedule: uidOfBookingToBeRescheduled,
         });
 
         expectWebhookProducerCalled(mockWebhookProducer, "queueBookingRequestedWebhook", {

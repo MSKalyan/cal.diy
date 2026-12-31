@@ -344,6 +344,7 @@ async function handler(input: CancelBookingInput, dependencies?: Dependencies) {
   let updatedBookings: {
     id: number;
     uid: string;
+    status: BookingStatus;
     references: {
       type: string;
       credentialId: number | null;
@@ -426,6 +427,13 @@ async function handler(input: CancelBookingInput, dependencies?: Dependencies) {
       }
     }
   }
+
+  await bookingRepository.withdrawPendingRescheduleRequests({
+    // Earlier occurrences of a series can be listed here without having been cancelled
+    originalBookingUids: updatedBookings
+      .filter((booking) => booking.status === BookingStatus.CANCELLED)
+      .map((booking) => booking.uid),
+  });
 
   /** TODO: Remove this without breaking functionality */
   if (bookingToDelete.location === DailyLocationType) {
